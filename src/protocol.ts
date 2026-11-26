@@ -595,6 +595,17 @@ export interface Appearance {
 export type BgmKind = 'file' | 'youtube'
 
 /**
+ * 인트로 영상 재생 요청 (GM 전용 · 방 전원에게 동시에 띄운다). 저장하지 않는 일회성 신호다 —
+ * file 이면 src 는 'asset:<hash>' 참조(영상 파일), youtube 면 영상 id. 클라 protocol 과 미러.
+ */
+export interface IntroPlay {
+  id: string
+  kind: BgmKind
+  src: string
+  title?: string
+}
+
+/**
  * 방 BGM 재생 상태 — GM 이 제어, 전원 동기화. 방 단위 보관·스냅샷 포함.
  * src 는 file 이면 오디오 data URL, youtube 면 영상 id. 볼륨/음소거는 클라 개인(비공유).
  * 트랙 변경(소스 포함)은 bgm:state, 재생/정지·반복 토글은 경량 bgm:control 로 송출.
@@ -1173,6 +1184,9 @@ export interface ClientToServerEvents {
   }) => void
   'bgm:control': (req: { trackId: string; playing?: boolean; loop?: boolean; volume?: number }) => void
   'bgm:clear': (req?: { trackId?: string }) => void
+  // 인트로 영상 (GM 전용). play=방 전원에게 전체화면 재생 신호, stop=전원의 재생 중단.
+  'intro:play': (req: IntroPlay) => void
+  'intro:stop': (req?: { id?: string }) => void
   // 전체 트랙을 권위적으로 교체 — '나만 듣기'→'전체 동기화' 전환 시 GM 로컬 트랙으로 방을 정확히 맞춰 혼선 제거.
   'bgm:replace': (req: { tracks: BgmState[] }) => void
   // BGM 시크 (GM 전용). 재생 위치(초)를 전원에게 점프 명령. 위치는 비영속(transient broadcast).
@@ -1412,6 +1426,9 @@ export interface ServerToClientEvents {
   'bgm:control': (req: { trackId: string; playing: boolean; loop: boolean; volume: number }, roomId?: string) => void
   // BGM 시크 브로드캐스트 (GM 전용). 전원의 오디오를 지정 위치(초)로 점프 — 위치는 저장 안 함(transient).
   'bgm:seek': (req: { trackId: string; position: number }, roomId?: string) => void
+  // 인트로 영상 브로드캐스트 — roomId 는 bgm 과 같은 이유(방 이동 직후 이전 방 신호 차단).
+  'intro:play': (req: IntroPlay, roomId?: string) => void
+  'intro:stop': (req: { id?: string }, roomId?: string) => void
   // 전투 브로드캐스트 — GM 변경 시 전원에 동기화. null=전투 종료.
   'combat:state': (state: CombatState | null) => void
   // 그룹 채널 목록 — 수신자가 멤버이거나 GM 인 채널만(개설/삭제 시 갱신).

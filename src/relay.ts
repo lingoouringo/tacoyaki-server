@@ -4921,6 +4921,25 @@ export function createRelay(opts?: {
       if (tracks) io.to(roomId).emit('bgm:state', tracks, roomId)
     })
 
+    // ===== 인트로 영상 (GM 전용 · 일회성 방송 — 방 상태에 저장하지 않는다) =====
+    on('intro:play', (req) => {
+      const roomId = gmRoomId()
+      if (!roomId || !req) return
+      const kind = req.kind === 'youtube' ? 'youtube' : req.kind === 'file' ? 'file' : null
+      const src = typeof req.src === 'string' ? req.src : ''
+      if (!kind || !src || src.length > 512) return // 영상 파일은 /asset 참조(짧은 문자열)·유튜브는 id 만 허용
+      if (kind === 'file' && !src.startsWith('asset:')) return
+      const id = typeof req.id === 'string' && req.id ? req.id.slice(0, 64) : randomUUID()
+      const title = typeof req.title === 'string' ? req.title.slice(0, 80) : undefined
+      io.to(roomId).emit('intro:play', { id, kind, src, title }, roomId)
+    })
+
+    on('intro:stop', (req) => {
+      const roomId = gmRoomId()
+      if (!roomId) return
+      io.to(roomId).emit('intro:stop', { id: typeof req?.id === 'string' ? req.id.slice(0, 64) : undefined }, roomId)
+    })
+
     // 전체 트랙 권위적 교체 — '나만 듣기'→'전체 동기화' 재조정 시 GM 로컬과 방을 정확히 일치시켜 PL 혼선 제거.
     on('bgm:replace', (req) => {
       const roomId = gmRoomId()

@@ -92,7 +92,10 @@
       want.muted = !!m.on
       applyVol()
     } else if (m.type === 'loop') {
-      want.loop = !!m.on
+      want.loop = !!m.on} else if (m.type === 'size') {
+      try {
+        if (player && ready) player.setSize(m.w | 0, m.h | 0)
+      } catch (e) {}
     }
   }
   window.addEventListener('message', function (e) {
